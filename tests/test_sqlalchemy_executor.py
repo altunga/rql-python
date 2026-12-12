@@ -338,3 +338,50 @@ def test_sqlalchemy_unknown_field_and_nullable_lookup_and_collection_fallback(
         ).all()
     ]
     assert recent_ids == [1]
+
+
+def test_contains_treats_like_wildcards_as_characters() -> None:
+    """A "%" or "_" the user typed is a character: without escaping, "~ %" matched every row."""
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        session.add_all(
+            [
+                IssueModel(
+                    id=1,
+                    project="CRM",
+                    status_id=1,
+                    status_name="Open",
+                    summary="Disk 80% full",
+                    description=None,
+                    votes=0,
+                    created=datetime(2026, 11, 18, 12, 0, tzinfo=timezone.utc),
+                    assignees=[],
+                ),
+                IssueModel(
+                    id=2,
+                    project="CRM",
+                    status_id=1,
+                    status_name="Open",
+                    summary="Disk full",
+                    description=None,
+                    votes=0,
+                    created=datetime(2026, 11, 18, 12, 0, tzinfo=timezone.utc),
+                    assignees=[],
+                ),
+            ]
+        )
+        session.commit()
+
+        executor = _make_sql_executor()
+        percent = executor.execute(select(IssueModel), RqlParser.parse('summary ~ "%"'))
+        assert [r.id for r in session.scalars(percent).all()] == [1]
+
+        eighty = executor.execute(select(IssueModel), RqlParser.parse('summary ~ "80%"'))
+        assert [r.id for r in session.scalars(eighty).all()] == [1]
+
+        not_percent = executor.execute(select(IssueModel), RqlParser.parse('summary !~ "%"'))
+        assert [r.id for r in session.scalars(not_percent).all()] == [2]
+
+        underscore = executor.execute(select(IssueModel), RqlParser.parse('summary ~ "_"'))
+        assert [r.id for r in session.scalars(underscore).all()] == []
