@@ -33,7 +33,8 @@ def scalar_contains(field_val: Any, target: str) -> bool:
     return target.lower() in str(field_val).lower()
 
 
-def _try_parse_datetime(raw: Any) -> datetime | None:
+def try_parse_datetime(raw: Any) -> datetime | None:
+    """The value as an aware datetime, or None when it is not one (numbers are not dates)."""
     if isinstance(raw, datetime):
         return raw if raw.tzinfo is not None else raw.replace(tzinfo=timezone.utc)
     if not isinstance(raw, str) or not raw:
@@ -68,9 +69,9 @@ def scalar_compare(field_val: Any, target: str, op: str) -> bool:
     if field_val is None:
         return False
 
-    target_dt = _try_parse_datetime(target)
+    target_dt = try_parse_datetime(target)
     if target_dt is not None:
-        field_dt = _try_parse_datetime(field_val)
+        field_dt = try_parse_datetime(field_val)
         if field_dt is None:
             return False
         return _apply_order_op(field_dt, target_dt, op)

@@ -79,10 +79,12 @@ You can parse, validate, normalize, and generate autocomplete suggestions withou
 ```python
 from rql import (
     RqlAutocompleteService,
+    RqlField,
     RqlMetadata,
     RqlMetadataService,
     RqlNormalizer,
     RqlParser,
+    RqlSchemaValidationService,
     RqlValidationService,
 )
 
@@ -102,6 +104,22 @@ if result.valid:
     print("Valid RQL:", result.normalized_rql)
 else:
     print("Syntax errors:", result.errors)
+
+# 3b. Validate against a schema: known fields, operators their types can use, values they hold
+schema = RqlMetadata(
+    fields=[
+        RqlField("project", "text", ["CRM", "SUP", "DEV"]),
+        RqlField("votes", "number", []),
+        RqlField("created", "date", []),
+    ]
+)
+schema_validator = RqlSchemaValidationService(schema)
+for query in ("projec = 'CRM'", "votes ~ '1'", "votes = 'many'", "created > 'yesterday'"):
+    print(query, schema_validator.validate(query).errors)
+# projec = 'CRM'        ['Unknown field "projec"; did you mean "project"?']
+# votes ~ '1'           ['Operator "~" needs a text field, but "votes" is a number field']
+# votes = 'many'        ['"many" is not a number, but "votes" is a number field']
+# created > 'yesterday' ['"yesterday" is not an ISO date or a date function, but "created" is a date field']
 
 # 4. Schema metadata & autocomplete suggestions
 metadata = RqlMetadata()  # Uses default schema, or pass custom RqlField / RqlFunction lists
@@ -454,6 +472,7 @@ registry.register(
 | `RqlParser` | `rql.parser` | Parses RQL strings or tokens into an immutable `RqlQuery` AST. |
 | `RqlNormalizer` | `rql.services` | Serializes an `RqlQuery` AST into a canonical RQL string. |
 | `RqlValidationService` | `rql.services` | Validates RQL syntax and returns `RqlValidationResult`. |
+| `RqlSchemaValidationService` | `rql.services` | Validates RQL against `RqlMetadata`: known fields, operators, values and functions. |
 | `RqlMetadata` | `rql.metadata` | Holds schema definitions (`fields`, `operators`, `functions`). |
 | `RqlMetadataService` | `rql.services` | Projects `RqlMetadata` into an `RqlMetadataResponse` DTO. |
 | `RqlAutocompleteService` | `rql.services` | Returns prefix-based field and value suggestions. |

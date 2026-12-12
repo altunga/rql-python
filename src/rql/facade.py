@@ -31,6 +31,7 @@ from rql.models.dtos import (
 from rql.parser.rql_parser import RqlParser
 from rql.services.autocomplete_service import RqlAutocompleteService
 from rql.services.metadata_service import RqlMetadataService
+from rql.services.schema_validation_service import RqlSchemaValidationService
 from rql.services.normalizer import RqlNormalizer
 from rql.services.validation_service import RqlValidationService
 
@@ -52,9 +53,11 @@ class RqlEngine(Generic[T, TQuery]):
     ) -> None:
         meta = metadata or RqlMetadata()
         norm = normalizer or RqlNormalizer()
+        self._metadata = meta
         self._executor = executor
         self._normalizer = norm
         self._validation_service = validation_service or RqlValidationService(norm)
+        self._schema_validation_service = RqlSchemaValidationService(meta, norm)
         self._metadata_service = metadata_service or RqlMetadataService(meta)
         self._autocomplete_service = autocomplete_service or RqlAutocompleteService(meta)
 
@@ -98,6 +101,14 @@ class RqlEngine(Generic[T, TQuery]):
     def validate(self, rql: str | None) -> RqlValidationResult:
         """Validates an RQL string and returns RqlValidationResult."""
         return self._validation_service.validate(rql)
+
+    def validate_schema(self, rql: str | None) -> RqlValidationResult:
+        """Validates an RQL string against this engine's schema metadata as well as its syntax.
+
+        Unknown fields, operators that do not suit a field's type, values the field cannot
+        hold and unknown functions are reported, so a typo does not read as "no results".
+        """
+        return self._schema_validation_service.validate(rql)
 
     def get_metadata(self) -> RqlMetadataResponse:
         """Returns schema metadata (fields, operators, functions, keywords)."""

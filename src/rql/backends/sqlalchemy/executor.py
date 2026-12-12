@@ -366,7 +366,8 @@ class SqlAlchemyRqlExecutor(Generic[T]):
     @staticmethod
     def _build_contains(field_expr: Any, value: str) -> ColumnElement[bool]:
         lowered = func.lower(sa_cast(field_expr, String))
-        return and_(field_expr.is_not(None), lowered.contains(value.lower()))
+        # autoescape: a "%" or "_" the user typed is a character, not a LIKE wildcard
+        return and_(field_expr.is_not(None), lowered.contains(value.lower(), autoescape=True))
 
     @classmethod
     def _build_in(

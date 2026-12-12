@@ -56,6 +56,7 @@ from rql.services import (
     RqlAutocompleteService,
     RqlMetadataService,
     RqlNormalizer,
+    RqlSchemaValidationService,
     RqlValidationService,
     SqlAlchemyRqlSearchService,
 )
@@ -109,6 +110,7 @@ __all__ = [
     "RqlParseException",
     "RqlParser",
     "RqlQuery",
+    "RqlSchemaValidationService",
     "RqlValidationResult",
     "RqlValidationService",
     "ScalarOperatorRegistry",
