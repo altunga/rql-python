@@ -22,7 +22,7 @@ Building advanced search bars, REST API dynamic filtering (FastAPI / Flask / Dja
 
 - **Zero-Dependency Core:** Lexer, parser, AST, normalizer, validator, autocomplete, and in-memory execution require **no third-party runtime packages**.
 - **Native SQLAlchemy 2.0 Query Compilation:** Translates RQL directly into parameterized SQLAlchemy `Select` statements—avoiding SQL injection and eliminating unnecessary table joins via integer foreign-key lookup resolution (`status = "Open"` -> `issues.status_id = 1`).
-- **Frontend-Ready Services:** Includes syntax validation (`RqlValidationService`), canonical formatting (`RqlNormalizer`), schema inspection (`RqlMetadataService`), and prefix-based autocomplete (`RqlAutocompleteService`) for building interactive search inputs.
+- **Frontend-Ready Services:** Includes syntax validation (`RqlValidationService`), schema-aware validation (`RqlSchemaValidationService` — unknown fields, wrong operators, impossible values, unknown functions), canonical formatting (`RqlNormalizer`), schema inspection (`RqlMetadataService`), and prefix-based autocomplete (`RqlAutocompleteService`) for building interactive search inputs.
 - **Full JQL-Style Grammar:** Supports `AND`, `OR`, `NOT`, parentheses `(...)`, `=`, `!=`, `<`, `<=`, `>`, `>=`, `~` (contains), `!~`, `IN`, `NOT IN`, `IS EMPTY`, `IS NOT NULL`, `WAS`, `WAS IN`, `WAS NOT`, `WAS NOT IN`, `CHANGED`, built-in & custom functions (`now()`, `startOfDay("-1")`, `membersOf("team")`, `currentUser()`), and multi-column `ORDER BY`.
 - **100% Strictly Typed (PEP 561):** Ships with `py.typed` and passes `mypy --strict` with zero errors.
 
@@ -55,6 +55,7 @@ from rql import (
     RqlField,
     RqlMetadata,
     RqlNormalizer,
+    RqlSchemaValidationService,
     RqlValidationService,
 )
 
@@ -76,6 +77,13 @@ autocomplete = RqlAutocompleteService(metadata)
 print(autocomplete.get_suggestions(field="priority", query="hi").suggestions)  # ['High']
 print(autocomplete.get_suggestions(field="created", query="startOf").suggestions)
 # ['startOfDay()', 'startOfWeek()', 'startOfMonth()', 'startOfYear()']
+
+# Check the query against the schema as well as the syntax: an unknown field,
+# an operator the field's type cannot use, a value it cannot hold, or an unknown function
+schema_validator = RqlSchemaValidationService(metadata)
+schema_res = schema_validator.validate("priorty = 'Hihg'")
+print(schema_res.valid)   # False
+print(schema_res.errors)  # ['Unknown field "priorty"; did you mean "priority"?']
 ```
 
 ### 2. Dynamic Filtering on In-Memory Python Objects (`RqlEngine`)
